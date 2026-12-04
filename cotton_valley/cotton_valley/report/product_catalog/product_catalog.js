@@ -81,9 +81,7 @@ frappe.query_reports["Product Catalog"] = {
         filters.header_note = values.header_note || "";
         if (values.footer_note) filters.footer_note = values.footer_note;
         filters.hide_price = values.hide_price ? 1 : 0;
-        const args = encodeURIComponent(JSON.stringify(filters));
-        const url = `/api/method/cotton_valley.cotton_valley.report.product_catalog.product_catalog.download_product_catalog_pdf?filters=${args}`;
-        window.open(url, "_blank");
+        cotton_valley.catalog_pdf.generate("Product Catalog", filters);
       }
     });
     d.show();

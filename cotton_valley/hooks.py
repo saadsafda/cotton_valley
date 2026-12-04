@@ -62,7 +62,10 @@ fixtures = [
 # include js, css files in header of desk.html
 # app_include_css = "/assets/cotton_valley/css/cotton_valley.css"
 # app_include_js = "/assets/cotton_valley/js/cotton_valley.js"
-app_include_js = "/assets/cotton_valley/js/workspace_filter.js"
+app_include_js = [
+    "/assets/cotton_valley/js/workspace_filter.js",
+    "/assets/cotton_valley/js/catalog_pdf.js",
+]
 
 # include js, css files in header of web template
 # web_include_css = "/assets/cotton_valley/css/cotton_valley.css"

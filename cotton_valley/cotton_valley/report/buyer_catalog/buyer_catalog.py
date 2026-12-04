@@ -962,20 +962,15 @@ def get_data(filters):
 	return rows
 
 
-@frappe.whitelist()
-def download_buyer_catalog_pdf(filters=None):
-	if isinstance(filters, str):
-		filters = frappe.parse_json(filters)
-	filters = filters or {}
+def build_buyer_catalog_pdf(filters):
+	"""Return (filename, pdf_bytes). Run via cotton_valley.api.catalog_pdf (background job)."""
+	from cotton_valley.api.catalog_pdf import render_catalog_pdf
 
+	# Product images are not base64-embedded here any more (that put every
+	# full-size photo into the HTML string). render_catalog_pdf reads site
+	# files straight from disk, downscaled, so the PDF still does not depend on
+	# the server fetching its own public URLs.
 	products = _build_product_rows(filters)
-
-	# Embed images directly so the PDF does not depend on the server being
-	# able to fetch its own public URLs (fails on some live setups).
-	for p in products:
-		embedded = _to_logo_src(p.get("image_path"))
-		if embedded:
-			p["image_url"] = embedded
 
 	context = {
 		"products": products,
@@ -990,12 +985,23 @@ def download_buyer_catalog_pdf(filters=None):
 	}
 
 	html = frappe.render_template(PDF_TEMPLATE, context)
-
-	from weasyprint import HTML as WeasyHTML
-
-	pdf = WeasyHTML(string=html, base_url=frappe.get_site_path()).write_pdf()
+	pdf = render_catalog_pdf(html)
 
 	filename = f"Buyer Catalog - {filters.get('company') or 'Catalog'} - {today()}.pdf".replace("/", "-")
+	return filename, pdf
+
+
+@frappe.whitelist()
+def download_buyer_catalog_pdf(filters=None):
+	"""Synchronous download, kept for compatibility. The report's Download PDF
+	button uses the background job instead (large catalogs exceed the
+	gateway timeout)."""
+	from cotton_valley.api.catalog_pdf import check_report_permission
+
+	check_report_permission("Buyer Catalog")
+	if isinstance(filters, str):
+		filters = frappe.parse_json(filters)
+	filename, pdf = build_buyer_catalog_pdf(frappe._dict(filters or {}))
 	frappe.local.response["filename"] = filename
 	frappe.local.response["filecontent"] = pdf
 	frappe.local.response["type"] = "download"

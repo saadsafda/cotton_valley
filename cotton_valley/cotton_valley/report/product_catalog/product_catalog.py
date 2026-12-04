@@ -847,11 +847,9 @@ def _get_products_for_pdf(filters):
     return products
 
 
-@frappe.whitelist()
-def download_product_catalog_pdf(filters=None):
-    if isinstance(filters, str):
-        filters = frappe.parse_json(filters)
-    filters = filters or {}
+def build_product_catalog_pdf(filters):
+    """Return (filename, pdf_bytes). Run via cotton_valley.api.catalog_pdf (background job)."""
+    from cotton_valley.api.catalog_pdf import render_catalog_pdf
 
     products = _get_products_for_pdf(filters)
 
@@ -873,12 +871,23 @@ def download_product_catalog_pdf(filters=None):
 
     html = frappe.render_template(PDF_TEMPLATE, context)
 
-    # Use WeasyPrint – supports CSS running elements for header/footer on every page
-    from weasyprint import HTML as WeasyHTML
-    pdf = WeasyHTML(string=html, base_url=frappe.get_site_path()).write_pdf()
+    # WeasyPrint – supports CSS running elements for header/footer on every page
+    pdf = render_catalog_pdf(html)
 
-    # Stream PDF directly as download (avoids 10MB save_file limit)
     filename = f"Product Catalog - {filters.get('company') or ''}.pdf".replace("/", "-")
+    return filename, pdf
+
+
+@frappe.whitelist()
+def download_product_catalog_pdf(filters=None):
+    """Synchronous download, kept for compatibility. The report's Download PDF
+    button uses the background job instead (large catalogs exceed the
+    gateway timeout)."""
+    from cotton_valley.api.catalog_pdf import check_report_permission
+    check_report_permission("Product Catalog")
+    if isinstance(filters, str):
+        filters = frappe.parse_json(filters)
+    filename, pdf = build_product_catalog_pdf(frappe._dict(filters or {}))
     frappe.local.response["filename"] = filename
     frappe.local.response["filecontent"] = pdf
     frappe.local.response["type"] = "download"

@@ -86,9 +86,7 @@ frappe.query_reports["Catalog Modern Grid"] = {
 					filters.prepared_for = values.prepared_for || "";
 					if (values.footer_note) filters.footer_note = values.footer_note;
 					filters.hide_price = values.hide_price ? 1 : 0;
-					const args = encodeURIComponent(JSON.stringify(filters));
-					const url = `/api/method/cotton_valley.cotton_valley.report.catalog_modern_grid.catalog_modern_grid.download_catalog_modern_grid_pdf?filters=${args}`;
-					window.open(url, "_blank");
+					cotton_valley.catalog_pdf.generate("Catalog Modern Grid", filters);
 				}
 			});
 			d.show();

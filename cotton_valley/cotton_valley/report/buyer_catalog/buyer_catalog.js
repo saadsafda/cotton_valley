@@ -125,9 +125,7 @@ frappe.query_reports["Buyer Catalog"] = {
 					filters.footer_text = values.footer_text || "";
 					filters.hide_price = values.hide_price ? 1 : 0;
 					filters.show_logo = 1;
-					const args = encodeURIComponent(JSON.stringify(filters));
-					const url = `/api/method/cotton_valley.cotton_valley.report.buyer_catalog.buyer_catalog.download_buyer_catalog_pdf?filters=${args}`;
-					window.open(url, "_blank");
+					cotton_valley.catalog_pdf.generate("Buyer Catalog", filters);
 				}
 			});
 			dialog.show();
